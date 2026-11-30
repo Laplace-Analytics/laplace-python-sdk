@@ -8,7 +8,8 @@ from laplace.models import (
     News,
     NewsApiSourceListItem,
     NewsCategoryListItem,
-    NewsHighlight,
+    TRNewsHighlight,
+    USNewsHighlight,
     NewsLane,
     NewsLaneListItem,
     NewsType,
@@ -228,7 +229,7 @@ class TestNewsUnit:
         assert len(response.items) == 1
 
         highlights = response.items[0]
-        assert isinstance(highlights, NewsHighlight)
+        assert isinstance(highlights, USNewsHighlight)
         assert highlights.id == "66b1f0a3c9d4e8f7a1b2c3d4"
         assert isinstance(highlights.created_at, datetime)
         assert len(highlights.tech) == 3
@@ -238,6 +239,77 @@ class TestNewsUnit:
         assert len(highlights.healthcare) == 1
         assert len(highlights.energy_and_utilities) == 2
         assert len(highlights.industrials_and_materials) == 2
+
+    @patch("httpx.Client")
+    def test_get_highlights_null_category_is_empty(self, mock_httpx_client):
+        """Test that a US category sent as null (older snapshots) parses as an empty list."""
+        mock_response_data = {
+            "recordCount": 1,
+            "items": [
+                {
+                    "id": "66b1f0a3c9d4e8f7a1b2c3d6",
+                    "createdAt": "2026-06-15T06:00:00.000Z",
+                    "consumer": None,
+                    "energyAndUtilities": None,
+                    "finance": ["Fifth Third Bank, Comerica'yı satın alacak."],
+                    "healthcare": None,
+                    "industrialsAndMaterials": None,
+                    "tech": None,
+                    "other": None,
+                }
+            ],
+        }
+
+        mock_httpx_client.return_value = Mock()
+        client = LaplaceClient(api_key="test-key")
+
+        with patch.object(client, "get", return_value=mock_response_data):
+            response = client.news.get_highlights(
+                locale="tr", region=Region.US, from_date="2026-06-01", to_date="2026-07-01"
+            )
+
+        highlights = response.items[0]
+        assert highlights.finance == ["Fifth Third Bank, Comerica'yı satın alacak."]
+        assert highlights.consumer == []
+        assert highlights.tech == []
+        assert highlights.other == []
+
+    @patch("httpx.Client")
+    def test_get_highlights_tr(self, mock_httpx_client):
+        """Test that TR highlights send region=tr and parse the TR market fields."""
+        mock_response_data = {
+            "recordCount": 1,
+            "items": [
+                {
+                    "id": "66b1f0a3c9d4e8f7a1b2c3d5",
+                    "createdAt": "2026-07-06T06:00:00.000Z",
+                    "borsaIstanbul": ["BIST 100 endeksi günü yükselişle tamamladı."],
+                    "companyNews": ["THY yeni uçak siparişi verdi.", "ASELSAN yeni sözleşme imzaladı."],
+                    "economyAndMonetaryPolicy": ["TCMB politika faizini sabit tuttu."],
+                    "fxGoldAndCommodities": ["Gram altın rekor kırdı."],
+                    "techAndAi": ["Yapay zeka yatırımları arttı."],
+                    "other": ["Diğer gelişme."],
+                }
+            ],
+        }
+
+        mock_httpx_client.return_value = Mock()
+        client = LaplaceClient(api_key="test-key")
+
+        with patch.object(client, "get", return_value=mock_response_data) as mock_get:
+            response = client.news.get_highlights(locale="tr", region=Region.TR)
+
+        assert mock_get.call_args[0][0] == "v1/news/highlights"
+        assert mock_get.call_args[1]["params"]["region"] == "tr"
+
+        highlights = response.items[0]
+        assert isinstance(highlights, TRNewsHighlight)
+        assert highlights.borsa_istanbul == ["BIST 100 endeksi günü yükselişle tamamladı."]
+        assert highlights.company_news == ["THY yeni uçak siparişi verdi.", "ASELSAN yeni sözleşme imzaladı."]
+        assert highlights.economy_and_monetary_policy == ["TCMB politika faizini sabit tuttu."]
+        assert highlights.fx_gold_and_commodities == ["Gram altın rekor kırdı."]
+        assert highlights.tech_and_ai == ["Yapay zeka yatırımları arttı."]
+        assert highlights.other == ["Diğer gelişme."]
 
     @patch("httpx.Client")
     def test_get_highlights_with_date_range_and_paging(self, mock_httpx_client):
@@ -637,7 +709,7 @@ class TestNewsIntegration:
 
         assert isinstance(response, PaginatedResponse)
         assert response.record_count >= 0
-        assert all(isinstance(item, NewsHighlight) for item in response.items)
+        assert all(isinstance(item, USNewsHighlight) for item in response.items)
 
         for highlights in response.items:
             assert highlights.id
@@ -648,6 +720,27 @@ class TestNewsIntegration:
             assert isinstance(highlights.healthcare, list)
             assert isinstance(highlights.industrials_and_materials, list)
             assert isinstance(highlights.tech, list)
+            assert isinstance(highlights.other, list)
+
+    @pytest.mark.integration
+    def test_real_get_tr_highlights(self, integration_client: LaplaceClient):
+        """Test real API call for getting Turkish market news highlights."""
+        response = integration_client.news.get_highlights(
+            locale="tr", region=Region.TR
+        )
+
+        assert isinstance(response, PaginatedResponse)
+        assert response.record_count >= 0
+        assert all(isinstance(item, TRNewsHighlight) for item in response.items)
+
+        for highlights in response.items:
+            assert highlights.id
+            assert isinstance(highlights.created_at, datetime)
+            assert isinstance(highlights.borsa_istanbul, list)
+            assert isinstance(highlights.company_news, list)
+            assert isinstance(highlights.economy_and_monetary_policy, list)
+            assert isinstance(highlights.fx_gold_and_commodities, list)
+            assert isinstance(highlights.tech_and_ai, list)
             assert isinstance(highlights.other, list)
 
     @pytest.mark.asyncio
