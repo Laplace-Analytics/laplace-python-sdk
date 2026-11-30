@@ -715,12 +715,23 @@ class NewsClient:
     def get_highlights(
         self,
         locale: Locale,
-        region: Region,
+        region: Literal[Region.US],
         from_date: Optional[str] = None,
         to_date: Optional[str] = None,
         skip: Optional[int] = None,
         top: Optional[int] = None,
     ) -> PaginatedResponse[USNewsHighlight]: ...
+
+    @overload
+    def get_highlights(
+        self,
+        locale: Locale,
+        region: Region,
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+        skip: Optional[int] = None,
+        top: Optional[int] = None,
+    ) -> Union[PaginatedResponse[USNewsHighlight], PaginatedResponse[TRNewsHighlight]]: ...
 
     def get_highlights(
         self,
