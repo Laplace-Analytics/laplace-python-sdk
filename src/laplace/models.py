@@ -3,7 +3,7 @@
 from enum import Enum
 from typing import Dict, List, Optional, Generic, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
 from typing import Literal
 
@@ -1128,8 +1128,8 @@ class NewsV2Page(PaginatedResponse[NewsV2]):
 
     model_config = {"populate_by_name": True}
 
-class NewsHighlight(BaseModel):
-    """A daily categorized news highlight as returned by /api/v1/news/highlights."""
+class USNewsHighlight(BaseModel):
+    """A daily categorized US news highlight as returned by /api/v1/news/highlights for Region.US."""
 
     id: str
     created_at: datetime = Field(alias="createdAt")
@@ -1139,6 +1139,36 @@ class NewsHighlight(BaseModel):
     healthcare: List[str]
     industrials_and_materials: List[str] = Field(alias="industrialsAndMaterials")
     tech: List[str]
+    other: List[str]
+
+    model_config = {"populate_by_name": True}
+
+    @field_validator(
+        "consumer",
+        "energy_and_utilities",
+        "finance",
+        "healthcare",
+        "industrials_and_materials",
+        "tech",
+        "other",
+        mode="before",
+    )
+    @classmethod
+    def _empty_category_as_list(cls, value: Optional[List[str]]) -> List[str]:
+        return [] if value is None else value
+
+NewsHighlight = USNewsHighlight
+
+class TRNewsHighlight(BaseModel):
+    """A daily categorized Turkish market news highlight as returned by /api/v1/news/highlights for Region.TR."""
+
+    id: str
+    created_at: datetime = Field(alias="createdAt")
+    borsa_istanbul: List[str] = Field(alias="borsaIstanbul")
+    company_news: List[str] = Field(alias="companyNews")
+    economy_and_monetary_policy: List[str] = Field(alias="economyAndMonetaryPolicy")
+    fx_gold_and_commodities: List[str] = Field(alias="fxGoldAndCommodities")
+    tech_and_ai: List[str] = Field(alias="techAndAi")
     other: List[str]
 
     model_config = {"populate_by_name": True}

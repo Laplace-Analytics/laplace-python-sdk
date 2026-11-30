@@ -10,10 +10,12 @@ from typing import (
     Generic,
     Iterator,
     List,
+    Literal,
     Optional,
     Sequence,
     Tuple,
     Union,
+    overload,
 )
 
 import httpx
@@ -28,7 +30,8 @@ from .models import (
     NewsCategoryListItem,
     NewsEventType,
     NewsEventTypeInfo,
-    NewsHighlight,
+    TRNewsHighlight,
+    USNewsHighlight,
     NewsLane,
     NewsLaneListItem,
     NewsOrderBy,
@@ -697,6 +700,18 @@ class NewsClient:
         response = self._client.get("v1/news/api-source-names", params=params)
         return [NewsApiSourceListItem(**item) for item in response]
 
+    @overload
+    def get_highlights(
+        self,
+        locale: Locale,
+        region: Literal[Region.TR],
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+        skip: Optional[int] = None,
+        top: Optional[int] = None,
+    ) -> PaginatedResponse[TRNewsHighlight]: ...
+
+    @overload
     def get_highlights(
         self,
         locale: Locale,
@@ -705,12 +720,23 @@ class NewsClient:
         to_date: Optional[str] = None,
         skip: Optional[int] = None,
         top: Optional[int] = None,
-    ) -> PaginatedResponse[NewsHighlight]:
+    ) -> PaginatedResponse[USNewsHighlight]: ...
+
+    def get_highlights(
+        self,
+        locale: Locale,
+        region: Region,
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+        skip: Optional[int] = None,
+        top: Optional[int] = None,
+    ) -> Union[PaginatedResponse[USNewsHighlight], PaginatedResponse[TRNewsHighlight]]:
         """Retrieve paginated news highlights, newest first.
 
         Args:
             locale: Locale code (e.g. "tr", "en")
-            region: Region enum (must be Region.US; "tr" is rejected)
+            region: Region enum; Region.US returns USNewsHighlight items,
+                Region.TR returns TRNewsHighlight items
             from_date: Optional lower bound, inclusive (YYYY-MM-DD); lists
                 highlights created on/after this date
             to_date: Optional upper bound, inclusive of the day (YYYY-MM-DD)
@@ -718,7 +744,7 @@ class NewsClient:
             top: Optional page size (1-20)
 
         Returns:
-            PaginatedResponse[NewsHighlight]
+            PaginatedResponse[USNewsHighlight] or PaginatedResponse[TRNewsHighlight]
         """
         params: Dict[str, object] = {
             "locale": locale,
@@ -735,7 +761,9 @@ class NewsClient:
             params["top"] = top
 
         response = self._client.get("v1/news/highlights", params=params)
-        return PaginatedResponse[NewsHighlight](**response)
+        if region == Region.TR:
+            return PaginatedResponse[TRNewsHighlight](**response)
+        return PaginatedResponse[USNewsHighlight](**response)
 
     async def get_news_stream(
         self,
