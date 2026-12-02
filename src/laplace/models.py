@@ -581,6 +581,8 @@ class KeyInsight(BaseModel):
 
 
 class FundStatus(str, Enum):
+    """Fund lifecycle status options."""
+
     ACTIVE = "ACTIVE"
     SUSPENDED = "SUSPENDED"
     IN_LIQUIDATION = "IN_LIQUIDATION"
@@ -589,6 +591,8 @@ class FundStatus(str, Enum):
 
 
 class FundStatusInfo(BaseModel):
+    """Fund lifecycle status model."""
+
     active: bool
     status: Optional[str] = None
     status_effective_date: Optional[datetime] = Field(default=None, alias="statusEffectiveDate")
@@ -641,6 +645,8 @@ class FundAsset(BaseModel):
 
 
 class FundOtherHolding(BaseModel):
+    """Fund non-stock holding model."""
+
     type: str
     code: str
     name: Optional[str] = None
@@ -695,6 +701,8 @@ class FundDistribution(BaseModel):
 
 
 class FundMajorHolderPosition(BaseModel):
+    """Fund major holder position model."""
+
     symbol: str
     issuer_name: str = Field(alias="issuerName")
     ownership_ratio: Optional[float] = Field(default=None, alias="ownershipRatio")
@@ -706,6 +714,8 @@ class FundMajorHolderPosition(BaseModel):
 
 
 class FundMajorHolderDisclosure(BaseModel):
+    """Fund major holder disclosure model."""
+
     fund_symbols: List[str] = Field(alias="fundSymbols")
     holder_name: str = Field(alias="holderName")
     holder_type: str = Field(alias="holderType")
@@ -719,6 +729,8 @@ class FundMajorHolderDisclosure(BaseModel):
 
 
 class FundPrices(BaseModel):
+    """Fund prices with status model."""
+
     fund_status: Optional[FundStatusInfo] = Field(default=None, alias="fundStatus")
     prices: List[FundPriceData]
 
