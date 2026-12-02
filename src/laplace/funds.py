@@ -1,6 +1,7 @@
 """Funds client for Laplace API."""
 
-from typing import List
+from datetime import datetime
+from typing import List, Optional
 
 from laplace.base import BaseClient
 
@@ -9,6 +10,9 @@ from .models import (
     FundStats,
     FundPriceData,
     FundDistribution,
+    FundMajorHolderDisclosure,
+    FundPrices,
+    FundStatus,
     Region,
     PaginationPageSize,
 )
@@ -30,6 +34,7 @@ class FundsClient(BaseClient):
         region: Region = Region.TR,
         page: int = 0,
         page_size: PaginationPageSize = PaginationPageSize.PAGE_SIZE_10,
+        status: Optional[FundStatus] = None,
     ) -> List[Fund]:
         """Retrieve all funds.
 
@@ -42,6 +47,8 @@ class FundsClient(BaseClient):
             List[Fund]: List of funds
         """
         params = {"region": region.value, "page": page, "pageSize": page_size.value}
+        if status is not None:
+            params["status"] = status.value
 
         response = self._client.get("v1/fund", params=params)
         return [Fund(**data) for data in response]
@@ -85,7 +92,9 @@ class FundsClient(BaseClient):
         response = self._client.get("v1/fund/price", params=params)
         return [FundPriceData(**data) for data in response]
 
-    def get_distribution(self, symbol: str, region: Region = Region.TR) -> FundDistribution:
+    def get_distribution(
+        self, symbol: str, region: Region = Region.TR, date: Optional[datetime] = None
+    ) -> FundDistribution:
         """Retrieve distribution data for a TEFAS fund.
 
         Args:
@@ -99,6 +108,52 @@ class FundsClient(BaseClient):
             raise ValueError("Fund distribution endpoint only works with the 'tr' region")
 
         params = {"symbol": symbol, "region": region.value}
+        if date is not None:
+            params["date"] = date.strftime("%Y-%m-%d")
 
         response = self._client.get("v1/fund/distribution", params=params)
         return FundDistribution(**response)
+
+    def get_distribution_history(
+        self, symbol: str, region: Region = Region.TR
+    ) -> List[FundDistribution]:
+        if region != Region.TR:
+            raise ValueError("Fund distribution history endpoint only works with the 'tr' region")
+
+        params = {"symbol": symbol, "region": region.value}
+
+        response = self._client.get("v1/fund/distribution/history", params=params)
+        return [FundDistribution(**data) for data in response]
+
+    def get_major_holders(
+        self,
+        region: Region = Region.TR,
+        symbol: Optional[str] = None,
+        stock_symbol: Optional[str] = None,
+        page: Optional[int] = None,
+        page_size: Optional[PaginationPageSize] = None,
+    ) -> List[FundMajorHolderDisclosure]:
+        if region != Region.TR:
+            raise ValueError("Fund major holders endpoint only works with the 'tr' region")
+
+        params = {"region": region.value}
+        if symbol is not None:
+            params["symbol"] = symbol
+        if stock_symbol is not None:
+            params["stockSymbol"] = stock_symbol
+        if page is not None:
+            params["page"] = page
+        if page_size is not None:
+            params["pageSize"] = page_size.value
+
+        response = self._client.get("v1/fund/major-holders", params=params)
+        return [FundMajorHolderDisclosure(**data) for data in response]
+
+    def get_price_v2(self, symbol: str, period: str, region: Region = Region.TR) -> FundPrices:
+        if region != Region.TR:
+            raise ValueError("Fund price endpoint only works with the 'tr' region")
+
+        params = {"symbol": symbol, "period": period, "region": region.value}
+
+        response = self._client.get("v2/fund/price", params=params)
+        return FundPrices(**response)

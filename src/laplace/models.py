@@ -580,6 +580,23 @@ class KeyInsight(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class FundStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    SUSPENDED = "SUSPENDED"
+    IN_LIQUIDATION = "IN_LIQUIDATION"
+    LIQUIDATED = "LIQUIDATED"
+    MERGED = "MERGED"
+
+
+class FundStatusInfo(BaseModel):
+    active: bool
+    status: Optional[str] = None
+    status_effective_date: Optional[datetime] = Field(default=None, alias="statusEffectiveDate")
+    status_source: Optional[str] = Field(default=None, alias="statusSource")
+
+    model_config = {"populate_by_name": True}
+
+
 class FundStats(BaseModel):
     """Fund statistics model."""
 
@@ -593,6 +610,7 @@ class FundStats(BaseModel):
     six_month_return: float = Field(alias="sixMonthReturn")
     three_year_return: float = Field(alias="threeYearReturn")
     three_month_return: float = Field(alias="threeMonthReturn")
+    fund_status: Optional[FundStatusInfo] = Field(default=None, alias="fundStatus")
 
     model_config = {"populate_by_name": True}
 
@@ -616,6 +634,19 @@ class FundAsset(BaseModel):
     symbol: str
     whole_percentage: float = Field(alias="wholePercentage")
     category_percentage: float = Field(alias="categoryPercentage")
+    quantity: Optional[float] = None
+    market_value: Optional[float] = Field(default=None, alias="marketValue")
+
+    model_config = {"populate_by_name": True}
+
+
+class FundOtherHolding(BaseModel):
+    type: str
+    code: str
+    name: Optional[str] = None
+    whole_percentage: Optional[float] = Field(default=None, alias="wholePercentage")
+    quantity: Optional[float] = None
+    market_value: Optional[float] = Field(default=None, alias="marketValue")
 
     model_config = {"populate_by_name": True}
 
@@ -641,6 +672,9 @@ class Fund(BaseModel):
     risk_level: int = Field(alias="riskLevel")
     owner_symbol: str = Field(alias="ownerSymbol")
     management_fee: float = Field(alias="managementFee")
+    status: Optional[str] = None
+    status_effective_date: Optional[datetime] = Field(default=None, alias="statusEffectiveDate")
+    status_source: Optional[str] = Field(default=None, alias="statusSource")
 
     model_config = {"populate_by_name": True}
 
@@ -648,7 +682,45 @@ class Fund(BaseModel):
 class FundDistribution(BaseModel):
     """Fund distribution model."""
 
+    date: Optional[datetime] = None
+    published_date: Optional[datetime] = Field(default=None, alias="publishedDate")
+    category_as_of_date: Optional[datetime] = Field(default=None, alias="categoryAsOfDate")
+    holdings_published_date: Optional[datetime] = Field(default=None, alias="holdingsPublishedDate")
+    period_end_date: Optional[datetime] = Field(default=None, alias="periodEndDate")
     categories: List[FundCategory]
+    other_holdings: Optional[List[FundOtherHolding]] = Field(default=None, alias="otherHoldings")
+    fund_status: Optional[FundStatusInfo] = Field(default=None, alias="fundStatus")
+
+    model_config = {"populate_by_name": True}
+
+
+class FundMajorHolderPosition(BaseModel):
+    symbol: str
+    issuer_name: str = Field(alias="issuerName")
+    ownership_ratio: Optional[float] = Field(default=None, alias="ownershipRatio")
+    previous_ownership_ratio: Optional[float] = Field(default=None, alias="previousOwnershipRatio")
+    ownership_basis: str = Field(alias="ownershipBasis")
+    transaction_date: Optional[datetime] = Field(default=None, alias="transactionDate")
+
+    model_config = {"populate_by_name": True}
+
+
+class FundMajorHolderDisclosure(BaseModel):
+    fund_symbols: List[str] = Field(alias="fundSymbols")
+    holder_name: str = Field(alias="holderName")
+    holder_type: str = Field(alias="holderType")
+    published_date: datetime = Field(alias="publishedDate")
+    disclosure_index: int = Field(alias="disclosureIndex")
+    kap_url: str = Field(alias="kapUrl")
+    subject: str
+    positions: List[FundMajorHolderPosition]
+
+    model_config = {"populate_by_name": True}
+
+
+class FundPrices(BaseModel):
+    fund_status: Optional[FundStatusInfo] = Field(default=None, alias="fundStatus")
+    prices: List[FundPriceData]
 
     model_config = {"populate_by_name": True}
 
