@@ -298,6 +298,7 @@ class StockHistoricalRatios(BaseModel):
     three_year_growth: float = Field(alias="threeYearGrowth")
     year_growth: float = Field(alias="yearGrowth")
     final_sector_value: float = Field(alias="finalSectorValue")
+    has_sector: Optional[bool] = Field(default=None, alias="hasSector")
     currency: Currency
     format: HistoricalRatiosFormat
     name: str
