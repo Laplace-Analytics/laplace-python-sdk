@@ -108,6 +108,34 @@ class TestFinancialsIntegration:
         assert first_item.value == 10.0
         assert first_item.sector_mean == 11.0
 
+    @patch("httpx.Client")
+    def test_get_historical_ratios_has_sector(self, mock_httpx_client):
+        ratio = {
+            "slug": "pe",
+            "finalValue": 10.0,
+            "threeYearGrowth": 0.15,
+            "yearGrowth": 0.05,
+            "finalSectorValue": 10.0,
+            "currency": "TRY",
+            "format": "decimal",
+            "name": "Price/Earnings",
+            "items": [{"period": "2023-1", "value": 10.0, "sectorMean": 10.0}],
+        }
+        mock_response_data = [{**ratio, "hasSector": False}, ratio]
+        mock_client_instance = Mock()
+        mock_client_instance.get.return_value = MockResponse(mock_response_data)
+        mock_httpx_client.return_value = mock_client_instance
+
+        client = LaplaceClient(api_key="test-key")
+        with patch.object(client, "get", return_value=mock_response_data):
+            result = client.financials.get_historical_ratios(
+                symbol="TUPRS",
+                keys=["pe"],
+                region=Region.TR,
+            )
+        assert result[0].has_sector is False
+        assert result[1].has_sector is None
+
 
     @patch("httpx.Client")
     def test_get_historical_ratios_descriptions(self, mock_httpx_client):
