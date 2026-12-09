@@ -208,13 +208,15 @@ if latest is not None:
 
 `record_count` is `None` when `include_total=False` (and in `iter_news_v2`). `published_at` and `content_updated_at` are `None` when unknown. `timestamp`, `timestamp_from` and `timestamp_to` are deprecated: use `published_at` and `published_from` / `published_to`.
 
-The API rejects unknown values with a `400`, raised as `LaplaceAPIError`. The API's message is in `error.response["message"]`.
+`max_publisher_share` limits each publisher's share page by page; with a share below 100, cursor paging works for any `order_by`. Otherwise cursors need the default order or a single `order_by` field. `as_of` can't be earlier than `2026-11-12T11:04:00Z`. On v2 and stream items, `item.publisher.id` is a stable publisher key and `item.publisher.url` is the publisher's website (`""` when unknown).
+
+The API rejects unknown values with a `400`, raised as `LaplaceAPIError`, including unknown `symbols` and `api_source` ids. The API's message is in `error.response["message"]`.
 
 ```python
 # Lookups
 event_types = client.news.get_news_event_types(locale="tr")
 categories = client.news.get_news_categories(locale="tr")  # ids for category_ids
-lanes = client.news.get_news_lanes(region=Region.TR)
+lanes = client.news.get_news_lanes(region=Region.TR, locale="tr")  # id + localized name
 
 # Live news with the same content filters
 stream = await client.news.get_news_stream(

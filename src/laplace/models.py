@@ -1029,7 +1029,16 @@ class NewsEventTypeInfo(BaseModel):
 
 
 class NewsPublisher(BaseModel):
+    """``id`` and ``url`` are set on v2 and stream items.
+
+    ``id`` is a stable publisher key (the site URL for feed sources, the
+    publisher name for NewsFilter publishers); ``url`` is the publisher's
+    website, "" when unknown.
+    """
+
+    id: Optional[str] = None
     name: str
+    url: Optional[str] = None
     logo_url: Optional[str] = Field(alias="logoUrl", default=None)
 
     model_config = {"populate_by_name": True}
@@ -1075,7 +1084,7 @@ class NewsLaneListItem(BaseModel):
     """
 
     id: str
-    label: str
+    name: str
 
     model_config = {"populate_by_name": True}
 

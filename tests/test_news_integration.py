@@ -510,10 +510,10 @@ class TestNewsUnit:
     def test_get_news_lanes(self, mock_httpx_client):
         """Test getting the fixed news lane list."""
         mock_response_data = [
-            {"id": "global_macro", "label": "Global Macro"},
-            {"id": "fast_movers", "label": "Fast Movers"},
-            {"id": "tr_ekonomi", "label": "TR Ekonomi"},
-            {"id": "bist", "label": "Borsa İstanbul"},
+            {"id": "global_macro", "name": "Global business / macro"},
+            {"id": "fast_movers", "name": "Ticker-heavy, fast-flow"},
+            {"id": "tr_ekonomi", "name": "Turkish economy / macro"},
+            {"id": "bist", "name": "Borsa İstanbul / company news"},
         ]
 
         mock_httpx_client.return_value = Mock()
@@ -527,26 +527,26 @@ class TestNewsUnit:
         assert len(lanes) == 4
         assert all(isinstance(lane, NewsLaneListItem) for lane in lanes)
         assert lanes[0].id == "global_macro"
-        assert lanes[0].label == "Global Macro"
+        assert lanes[0].name == "Global business / macro"
         # Every returned id maps onto the NewsLane enum accepted by the filters.
         assert {lane.id for lane in lanes} == {lane.value for lane in NewsLane}
 
     @patch("httpx.Client")
-    def test_get_news_lanes_with_region(self, mock_httpx_client):
-        """Region narrows the lane list to lanes valid for that region."""
+    def test_get_news_lanes_with_region_and_locale(self, mock_httpx_client):
+        """Region and locale are sent; the localized name is parsed."""
         mock_response_data = [
-            {"id": "global_macro", "label": "Global Macro"},
-            {"id": "fast_movers", "label": "Fast Movers"},
+            {"id": "bist", "name": "Borsa İstanbul / şirket haberleri"},
         ]
 
         mock_httpx_client.return_value = Mock()
         client = LaplaceClient(api_key="test-key")
 
         with patch.object(client, "get", return_value=mock_response_data) as mock_get:
-            lanes = client.news.get_news_lanes(region=Region.US)
+            lanes = client.news.get_news_lanes(region=Region.TR, locale="tr")
 
-        assert mock_get.call_args[1]["params"]["region"] == "us"
-        assert len(lanes) == 2
+        assert mock_get.call_args[1]["params"] == {"region": "tr", "locale": "tr"}
+        assert lanes[0].id == "bist"
+        assert lanes[0].name == "Borsa İstanbul / şirket haberleri"
 
     @patch("httpx.Client")
     def test_get_news_api_source_names(self, mock_httpx_client):
