@@ -461,7 +461,9 @@ class NewsClient:
                 GLOBAL_MACRO and FAST_MOVERS; TR lanes are TR_EKONOMI and BIST.
             api_source: Optional comma-separated source ids from
                 :meth:`get_news_api_source_names` (e.g. "BBCBusiness,MarketWatch")
-            symbols: Optional ticker symbols, up to 50 (e.g. ["AAPL", "MSFT"])
+            symbols: Optional ticker symbols, up to 50 (e.g. ["AAPL", "MSFT"]).
+                Case-insensitive; unknown symbols (and unknown ``api_source``
+                ids) are rejected with a 400 naming them.
             category_ids: Optional numeric category ids (e.g. "1,3")
             sector_ids: Optional Laplace sector ids
             industry_ids: Optional Laplace industry ids
@@ -475,27 +477,31 @@ class NewsClient:
             page_size: Items per page, 1-100 (int or PaginationPageSize;
                 default: 10)
             ticker_relevance: Keep news where a ticker (one of ``symbols``, if
-                given) has one of these relevances
+                given) has one of these relevances. Tickers not classified yet
+                match only on items from sources that ship their own tickers,
+                such as NewsFilter.
             exclude_list_articles: ``True`` drops market wraps, "most traded"
                 lists and top-gainer tables
             event_types: Keep only these event types
             exclude_event_types: Drop these event types (unclassified kept)
             collapse_clusters: ``True`` returns each story once
             max_publisher_share: 1-100 (percent); limits how much of the
-                result one publisher can take. See ``publisher_cap``.
+                result one publisher can take, page by page. Below 100,
+                cursors work with any ``order_by``. See ``publisher_cap``.
             published_from: Lower bound on ``published_at`` (RFC3339 string,
                 YYYY-MM-DD, or datetime; naive datetimes are read as UTC)
             published_to: Upper bound on ``published_at``; a date includes
                 the whole day
             updated_since: Lower bound on ``updated_at``, for incremental
                 sync. Changes the default order to updatedAt ascending.
-            as_of: Return the result as it was at that time
+            as_of: Return the result as it was at that time; earliest
+                2026-11-12T11:04:00Z (earlier raises an API error)
             order_by: Up to 3 sort fields, each a field or a
                 ``(field, direction)`` pair, e.g.
                 ``[(NewsOrderBy.QUALITY_SCORE_V2, SortDirection.DESC),
                 (NewsOrderBy.PUBLISHED_AT, SortDirection.DESC)]``.
                 Replaces ``news_order_by`` / ``direction``. Cursors only work
-                with a single field.
+                with a single field, unless ``max_publisher_share`` is below 100.
             cursor: ``next_cursor`` from the previous page. An empty string
                 requests the first page of a cursor run (no ``page`` sent).
             include_total: ``False`` skips counting all matches (faster);
@@ -648,16 +654,18 @@ class NewsClient:
     def get_news_lanes(
         self,
         region: Optional[Region] = None,
+        locale: Optional[Locale] = None,
     ) -> List[NewsLaneListItem]:
         """Retrieve the fixed news lane list.
 
-        Returns every lane (``id`` + ``label``) for building a lane filter. The
-        returned ``id`` values are the exact values accepted by the ``lane``
-        filter of :meth:`get_news`, :meth:`get_news_v2` and
+        Returns every lane for building a lane filter. The returned ``id``
+        values are the exact values accepted by the
+        ``lane`` filter of :meth:`get_news`, :meth:`get_news_v2` and
         :meth:`get_news_stream` (see :class:`~laplace.models.NewsLane`).
 
         Args:
             region: Optional region filter; only lanes valid for this region
+            locale: Optional language of the names ("tr", "en"; default "en")
 
         Returns:
             List of NewsLaneListItem
@@ -665,6 +673,8 @@ class NewsClient:
         params: Dict[str, object] = {}
         if region is not None:
             params["region"] = region.value
+        if locale is not None:
+            params["locale"] = locale
 
         response = self._client.get("v1/news/lanes", params=params)
         return [NewsLaneListItem(**item) for item in response]
