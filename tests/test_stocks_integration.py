@@ -316,6 +316,95 @@ class TestStocksIntegration:
         assert isinstance(s.lower_price_limit, float) and s.lower_price_limit == 130.0
         assert isinstance(s.upper_price_limit, float) and s.upper_price_limit == 170.0
 
+    def test_get_stock_stats_etf_without_ratios(self):
+        """Test stock statistics for an ETF without P/E, P/B and EPS."""
+        mock_response_data = [{
+            "previousClose": 703.5,
+            "ytdReturn": 0.03427088221492258,
+            "yearlyReturn": 0.02850934756613287,
+            "marketCap": 743577911076,
+            "yearLow": 629.28,
+            "yearHigh": 781.62,
+            "3YearReturn": 0.4942268172284485,
+            "5YearReturn": 0.5116488415457487,
+            "3MonthReturn": -0.070618305424171,
+            "monthlyReturn": -0.05902675879732146,
+            "weeklyReturn": -0.026792489273346952,
+            "symbol": "SPY",
+            "latestPrice": 705.29,
+            "dailyChange": 0.002615493958777586,
+            "dayHigh": 711.41,
+            "dayLow": 701.79,
+            "lowerPriceLimit": 633.5,
+            "upperPriceLimit": 773.5,
+            "dayOpen": 702.85
+        }]
+
+        client = LaplaceClient(api_key="test-key")
+        with patch.object(client, "get", return_value=mock_response_data):
+            stats = client.stocks.get_stats(symbols=["SPY"], region=Region.US)
+
+        s = stats[0]
+        assert s.symbol == "SPY"
+        assert s.pe_ratio is None
+        assert s.pb_ratio is None
+        assert s.eps is None
+        assert s.latest_price == 705.29
+
+    def test_get_stock_stats_mixed_batch(self):
+        """Test stock statistics batch where one entry has only the always-present fields."""
+        mock_response_data = [
+            {
+                "symbol": "AAPL",
+                "eps": 6.57,
+                "dayLow": 140.0,
+                "dayHigh": 150.0,
+                "dayOpen": 145.0,
+                "pbRatio": 45.5,
+                "peRatio": 28.2,
+                "yearLow": 120.0,
+                "yearHigh": 160.0,
+                "marketCap": 2500000000000.0,
+                "ytdReturn": 0.15,
+                "3YearReturn": 0.45,
+                "5YearReturn": 1.2,
+                "latestPrice": 148.5,
+                "dailyChange": 0.0214041095890411,
+                "3MonthReturn": 0.05,
+                "weeklyReturn": 0.02,
+                "yearlyReturn": 0.20,
+                "monthlyReturn": 0.03,
+                "previousClose": 147.0,
+                "lowerPriceLimit": 130.0,
+                "upperPriceLimit": 170.0
+            },
+            {
+                "symbol": "SPY",
+                "ytdReturn": 0.03,
+                "yearlyReturn": 0.02,
+                "3YearReturn": 0.49,
+                "5YearReturn": 0.51,
+                "3MonthReturn": -0.07,
+                "monthlyReturn": -0.05,
+                "weeklyReturn": -0.02,
+                "dailyChange": 0.002
+            }
+        ]
+
+        client = LaplaceClient(api_key="test-key")
+        with patch.object(client, "get", return_value=mock_response_data):
+            stats = client.stocks.get_stats(symbols=["AAPL", "SPY"], region=Region.US)
+
+        assert len(stats) == 2
+        assert stats[0].pe_ratio == 28.2
+        assert stats[0].pb_ratio == 45.5
+        for name in [
+            "previous_close", "market_cap", "pe_ratio", "pb_ratio", "year_low", "year_high",
+            "latest_price", "day_high", "day_low", "day_open", "eps",
+            "lower_price_limit", "upper_price_limit",
+        ]:
+            assert getattr(stats[1], name) is None, name
+
     def test_get_restrictions(self):
         """Test all fields of stock restrictions including datetime and optional fields."""
         mock_response_data = [{
