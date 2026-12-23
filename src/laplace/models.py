@@ -295,6 +295,7 @@ class StockHistoricalRatios(BaseModel):
 
     slug: str
     final_value: Optional[float] = Field(default=None, alias="finalValue")
+    has_final_value: Optional[bool] = Field(default=None, alias="hasFinalValue")
     three_year_growth: float = Field(alias="threeYearGrowth")
     year_growth: float = Field(alias="yearGrowth")
     final_sector_value: float = Field(alias="finalSectorValue")

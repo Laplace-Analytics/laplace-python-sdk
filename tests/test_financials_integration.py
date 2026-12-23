@@ -158,6 +158,33 @@ class TestFinancialsIntegration:
             )
         assert [r.final_value for r in result] == [None, 0, 10.5]
 
+    def test_get_historical_ratios_has_final_value(self):
+        ratio = {
+            "slug": "pe",
+            "finalValue": 0,
+            "threeYearGrowth": 0.15,
+            "yearGrowth": 0.05,
+            "finalSectorValue": 11.0,
+            "currency": "TRY",
+            "format": "decimal",
+            "name": "Price/Earnings",
+            "items": [{"period": "2023-1", "value": 10.0, "sectorMean": 11.0}],
+        }
+        mock_response_data = [
+            {**ratio, "hasFinalValue": False},
+            {**ratio, "hasFinalValue": True},
+            ratio,
+        ]
+
+        client = LaplaceClient(api_key="test-key")
+        with patch.object(client, "get", return_value=mock_response_data):
+            result = client.financials.get_historical_ratios(
+                symbol="TUPRS",
+                keys=["pe"],
+                region=Region.TR,
+            )
+        assert [r.has_final_value for r in result] == [False, True, None]
+
     @patch("httpx.Client")
     def test_get_historical_ratios_descriptions(self, mock_httpx_client):
         mock_response_data = [
